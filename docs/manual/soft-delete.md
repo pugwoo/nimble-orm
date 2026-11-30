@@ -84,8 +84,9 @@ public class StudentDO extends IdableSoftDeleteBaseDO {
 
 **工作原理：**
 1. 执行软删除时，会先将数据插入到 `t_student_del` 表
-2. 然后在原表 `t_student` 中的数据物理删除。
+2. 然后在原表 `t_student` 中对数据执行软删除（仅更新软删除标记，不会物理删除）。
 3. 软删除表的结构必须和原表一致
+4. 备份到软删除表的数据是删除前的快照（例如软删除标记字段仍是未删除的值），只有注解了 `setTimeWhenDelete` 的字段会被设置为删除时间
 
 **跨数据库支持：**
 
