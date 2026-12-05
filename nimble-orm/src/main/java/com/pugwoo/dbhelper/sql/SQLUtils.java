@@ -877,7 +877,7 @@ public class SQLUtils {
 		values.addAll(setValues);
 		
 		List<Object> whereValues = new ArrayList<>();
-		String where = "WHERE " + joinWhereAndGetValue(databaseType, keyFields, "AND", whereValues, t);
+		String keyCondition = joinWhereAndGetValue(databaseType, keyFields, "AND", whereValues, t);
 		// 检查key值是否有null的，不允许有null
 		for(Object v : whereValues) {
 			if(v == null) {
@@ -896,23 +896,52 @@ public class SQLUtils {
 				throw new CasVersionNotMatchException("casVersion column value is null");
 			}
 			values.add(casValues.get(0));
-			where = where + " AND " + casWhere;
+			keyCondition = keyCondition + " AND " + casWhere;
 		}
-		
+
+		String where = "WHERE " + keyCondition;
 		// 带上postSql
 		if(postSql != null) {
-			postSql = postSql.trim(); // 这里必须要trim,因为下面靠startsWith判断是否从where开头
+			postSql = postSql.trim();
 			if(!postSql.isEmpty()) {
-				if(postSql.startsWith("where")) {
-					postSql = " AND " + postSql.substring(5);
+				if(WHERE_PREFIX_PATTERN.matcher(postSql).find()) {
+					where = prependWhereAndExpression(postSql, keyCondition);
+				} else {
+					where = where + " " + postSql;
 				}
-				where = where + postSql;
 			}
 		}
 		
 		sql.append(autoSetSoftDeleted(databaseType, where, t.getClass()));
 		
 		return sql.toString();
+	}
+
+	private static final Pattern WHERE_PREFIX_PATTERN = Pattern.compile("^where\\b", Pattern.CASE_INSENSITIVE);
+
+	/**
+	 * 将condExpression以AND关系插入到whereSql的where条件的【最前面】，whereSql原有的条件会作为一个整体，以保证OR的优先级正确。
+	 * 例如：whereSql为 where a=? or b=? limit 1，condExpression为 id=?
+	 *      那么返回：WHERE (id=? AND (a=? OR b=?)) LIMIT 1
+	 * 由于condExpression放在最前面，所以condExpression的参数要放在whereSql的参数之前。
+	 *
+	 * @param whereSql 以where开头的sql子句
+	 * @param condExpression 例如id=?，不带where或and关键字
+	 */
+	private static String prependWhereAndExpression(String whereSql, String condExpression) {
+		String magic = "A" + UUID.randomUUID().toString().replace("-", "");
+		String selectSql = "select * from dual ";
+		try {
+			PlainSelect plainSelect = (PlainSelect) CCJSqlParserUtil.parse(selectSql + whereSql);
+			Expression ce = CCJSqlParserUtil.parseCondExpression(magic);
+			plainSelect.setWhere(new FixedAndExpression(ce, plainSelect.getWhere()));
+			String result = plainSelect.toString().substring(selectSql.length());
+			return result.replace(magic, condExpression);
+		} catch (Exception e) {
+			LOGGER.error("fail to parse update postSql:{}, fallback to append it directly, "
+					+ "please make sure the OR condition in postSql is wrapped with ()", whereSql, e);
+			return "WHERE " + condExpression + " AND " + whereSql.substring(5);
+		}
 	}
 	
 	/**
@@ -954,7 +983,7 @@ public class SQLUtils {
 				Object value = ScriptUtils.getValueFromScript(column.ignoreScriptError(), column.updateValueScript());
 				if(value != null) {
 					sql.append(",").append(getColumnName(databaseType, column)).append("=")
-							.append(TypeAutoCast.toSqlValueStr(value));
+							.append(TypeAutoCast.toSqlValueStr(value, databaseType));
 				}
 			}
 		}
@@ -1017,7 +1046,7 @@ public class SQLUtils {
 				Object value = ScriptUtils.getValueFromScript(t, column.ignoreScriptError(), column.updateValueScript());
 				if(value != null) {
 					sql.append(",").append(getColumnName(databaseType, column)).append("=")
-							.append(TypeAutoCast.toSqlValueStr(value));
+							.append(TypeAutoCast.toSqlValueStr(value, databaseType));
 				}
 			}
 		}
@@ -1079,7 +1108,7 @@ public class SQLUtils {
 				Object value = DOInfoReader.getValue(field, t);
 				if(value != null) {
 					sql.append(",").append(getColumnName(databaseType, column))
-							.append("=").append(TypeAutoCast.toSqlValueStr(value));
+							.append("=").append(TypeAutoCast.toSqlValueStr(value, databaseType));
 				}
 			}
 		}

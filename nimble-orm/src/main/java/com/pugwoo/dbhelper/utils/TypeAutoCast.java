@@ -563,11 +563,12 @@ public class TypeAutoCast {
 
 	/**
 	 * 转换成sql值的字符串形式，带上单引号。
-	 * 例如传入hello, 返回 'hello'
-	 * 
+	 * 对于mysql和clickhouse，反斜杠在字符串字面量中是转义符，因此会同时转义反斜杠，避免单引号被反斜杠逃逸。
+	 *
 	 * @param object 不应该为null，如果为null则返回空字符串''
+	 * @param databaseType 数据库类型，为null时只转义单引号
 	 */
-	public static String toSqlValueStr(Object object) {
+	public static String toSqlValueStr(Object object, DatabaseTypeEnum databaseType) {
 		if (object == null) {
 			return "''";
 		}
@@ -579,7 +580,11 @@ public class TypeAutoCast {
 			return "'" + NimbleOrmDateUtils.formatWithMs((Date) object) + "'"; // 这里保留毫秒是为了让数据库自行处理时间的四舍五入
 		}
 
-		return "'" + object.toString().replace("'", "''") + "'";
+		String str = object.toString();
+		if (databaseType == DatabaseTypeEnum.MYSQL || databaseType == DatabaseTypeEnum.CLICKHOUSE) {
+			str = str.replace("\\", "\\\\");
+		}
+		return "'" + str.replace("'", "''") + "'";
 	}
 
 }

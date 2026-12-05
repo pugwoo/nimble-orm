@@ -629,6 +629,12 @@ public abstract class Test9Other_Others {
         assert TypeAutoCast.cast(new Date(), java.sql.Date.class) instanceof java.sql.Date;
         assert TypeAutoCast.cast(new Date(), java.sql.Time.class) instanceof java.sql.Time;
 
+        String injection = "a\\' OR 1=1 -- ";
+        assert TypeAutoCast.toSqlValueStr(injection, DatabaseTypeEnum.MYSQL).equals("'a\\\\'' OR 1=1 -- '");
+        assert TypeAutoCast.toSqlValueStr(injection, DatabaseTypeEnum.CLICKHOUSE).equals("'a\\\\'' OR 1=1 -- '");
+        assert TypeAutoCast.toSqlValueStr(injection, DatabaseTypeEnum.POSTGRESQL).equals("'a\\'' OR 1=1 -- '");
+        assert TypeAutoCast.toSqlValueStr("it's", DatabaseTypeEnum.MYSQL).equals("'it''s'");
+        assert TypeAutoCast.toSqlValueStr(12, DatabaseTypeEnum.MYSQL).equals("12");
     }
 
     @Test

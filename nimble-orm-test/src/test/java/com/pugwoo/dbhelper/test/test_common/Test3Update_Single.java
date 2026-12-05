@@ -72,6 +72,50 @@ public abstract class Test3Update_Single {
     }
 
     @Test
+    public void testUpdateWithUpperCaseWhere() {
+        StudentDO s1 = CommonOps.insertOne(getDBHelper());
+        s1.setAge(3);
+        getDBHelper().update(s1);
+
+        String s1Name = CommonOps.getRandomName("nick");
+        s1.setName(s1Name);
+        assert getDBHelper().update(s1, "WHERE age=?", 3) == 1;
+        assert getDBHelper().getByKey(StudentDO.class, s1.getId()).getName().equals(s1Name);
+
+        s1.setName(CommonOps.getRandomName("nick"));
+        int rows = getDBHelper().update(s1, "Where age=?", 4);
+        if (getDBHelper().getDatabaseType() != DatabaseTypeEnum.CLICKHOUSE) { // clickhouse返回的修改条数不准确
+            assert rows == 0;
+        }
+        assert getDBHelper().getByKey(StudentDO.class, s1.getId()).getName().equals(s1Name);
+    }
+
+    @Test
+    public void testUpdateWithOrInPostSql() {
+        StudentDO s1 = CommonOps.insertOne(getDBHelper());
+        StudentDO s2 = CommonOps.insertOne(getDBHelper());
+        s1.setAge(3);
+        getDBHelper().update(s1);
+        String s2Name = s2.getName();
+
+        // postSql中的OR条件不能越过主键条件：OR的第二个条件命中s2，但s2不应该被修改
+        String s1Name = CommonOps.getRandomName("nick");
+        s1.setName(s1Name);
+        assert getDBHelper().update(s1, "where age=? or name=?", 3, s2Name) == 1;
+        assert getDBHelper().getByKey(StudentDO.class, s1.getId()).getName().equals(s1Name);
+        assert getDBHelper().getByKey(StudentDO.class, s2.getId()).getName().equals(s2Name);
+
+        // updateWithNull同理：s2的age是null，第一个条件不满足；OR的第二个条件命中s1，但s1不应该被修改
+        s2.setName(CommonOps.getRandomName("nick"));
+        int rows = getDBHelper().updateWithNull(s2, "where age=? or name=?", 100, s1Name);
+        if (getDBHelper().getDatabaseType() != DatabaseTypeEnum.CLICKHOUSE) { // clickhouse返回的修改条数不准确
+            assert rows == 0;
+        }
+        assert getDBHelper().getByKey(StudentDO.class, s1.getId()).getName().equals(s1Name);
+        assert getDBHelper().getByKey(StudentDO.class, s2.getId()).getName().equals(s2Name);
+    }
+
+    @Test
     public void testCasVersion() {
         CasVersionDO casVersionDO = new CasVersionDO();
         if (getDBHelper().getDatabaseType() == DatabaseTypeEnum.CLICKHOUSE) {
