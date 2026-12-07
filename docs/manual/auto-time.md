@@ -16,7 +16,7 @@ public class StudentDO {
     @Column(value = "create_time", setTimeWhenInsert = true)
     private LocalDateTime createTime;
 
-    // 更新时总是设置为当前时间；软删除时设置为删除时间
+    // 更新时总是设置为当前时间
     @Column(value = "update_time", setTimeWhenUpdate = true)
     private LocalDateTime updateTime;
 }
@@ -44,7 +44,7 @@ public class StudentDO {
 
 - 作用：更新时，无论字段原值是否为 null，都会自动设置为当前时间
 - 常见用途：update_time、gmt_modified
-- 与软删除的配合：当使用软删除时，该字段会在删除操作中被设置为“删除发生的时间”
+- 与软删除的配合：软删除时不会修改该字段，如需记录删除时间，请使用 setTimeWhenDelete
 - 支持的时间类型及精度同上
 
 ## 设置删除时间

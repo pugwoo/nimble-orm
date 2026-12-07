@@ -160,6 +160,25 @@ public class PreHandleObject {
         }
     }
 
+	/**
+	 * 软删除归档前处理：归档对象是删除前的快照，仅将setTimeWhenDelete的字段设置为删除时间
+	 */
+	public static <T> void preHandleSoftDeleteArchive(Collection<T> tList) {
+		if (tList == null) {
+			return;
+		}
+		for (T t : tList) {
+			if (t == null) {
+				continue;
+			}
+			for (Field field : DOInfoReader.getColumns(t.getClass())) {
+				if (field.getAnnotation(Column.class).setTimeWhenDelete()) {
+					setNowDateTime(field, t);
+				}
+			}
+		}
+	}
+
 	public static <T> void preHandleDeleteList(Collection<T> tList) {
 		if (tList == null) {
 			return;
