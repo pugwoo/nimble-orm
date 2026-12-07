@@ -321,6 +321,8 @@ public abstract class P5_DeleteOp extends P4_InsertOrUpdateOp {
                 LOGGER.error("soft delete insert to table:{} error, data is null, postSql:{}, args:{}",
 						softDeleteTableName, postSql, NimbleOrmJSON.toJsonNoException(args));
 			} else {
+				// 归档的是删除前的快照，仅setTimeWhenDelete的字段会设置为删除时间
+				PreHandleObject.preHandleSoftDeleteArchive(all);
 				Map<Class<?>, String> tableNames = new HashMap<>();
 				tableNames.put(clazz, softDeleteTableName);
 				DBHelper.withTableNames(tableNames, () -> {

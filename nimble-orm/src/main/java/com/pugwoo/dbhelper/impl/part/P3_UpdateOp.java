@@ -146,6 +146,7 @@ public abstract class P3_UpdateOp extends P2_InsertOp {
 
 		boolean isUpdateOneByOne = true;
 		if (isSameClass && keyColumns.size() == 1) { // 满足批量条件
+			boolean isBatchExecuted = false;
 			try {
 				List<Field> notKeyColumns = DOInfoReader.getNotKeyColumns(clazz);
 				if(notKeyColumns.isEmpty()) {
@@ -189,6 +190,7 @@ public abstract class P3_UpdateOp extends P2_InsertOp {
 
 				rows = namedJdbcExecuteUpdate(batchUpdateSQL.getSql(),
 						batchUpdateSQL.getLogSql(), list.size(), batchUpdateSQL.getLogParams(), params.toArray());
+				isBatchExecuted = true;
 
 				// 对于clickhouse,case when的批量update方式无法获取正在的修改条数，只能把1转成全部数量
 				if (getDatabaseType() == DatabaseTypeEnum.CLICKHOUSE) {
@@ -200,7 +202,11 @@ public abstract class P3_UpdateOp extends P2_InsertOp {
 				postHandleCasVersion(list, rows, casVersionColumn, clazz);
 				isUpdateOneByOne = false; // 成功批量更新
 			} catch (Exception e) {
-				if (e.getMessage().contains("has more than one casVersion column")) {
+				// 批量update已经执行过的，不能再降级逐条update，否则会对同一批数据重复执行update
+				if (isBatchExecuted) {
+					throw e;
+				}
+				if (e.getMessage() != null && e.getMessage().contains("has more than one casVersion column")) {
 					throw e;
 				}
 				LOGGER.warn("batch update error, class:{}, data size:{}, will fallback to update one by one",

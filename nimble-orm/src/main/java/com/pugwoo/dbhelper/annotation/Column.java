@@ -104,7 +104,7 @@ public @interface Column {
 	/**
 	 * 当设置为true时，无论改值是不是null都会更新时会自动设置当前日期时间，
 	 * （这是因为，从数据库全量查出来的updateTime是有值的，只能强制设置Date）<br>
-	 * 特别的，软删除时，会设置该值为删除时的时间。<br>
+	 * 软删除时不会修改该值，如需记录删除时间，请使用setTimeWhenDelete。<br>
 	 * 对应的类型必须是以下其中一种，对应精度约定如下：<br>
 	 * java.util.Date 精度：秒<br>
 	 * java.sql.Date 精度：秒<br>
