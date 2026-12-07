@@ -1,3 +1,7 @@
+2026年12月7日
+v2.0.4 - [docs] 修改setTimeWhenUpdate的注释说明：setTimeWhenUpdate并不会在软删除时设置删除时间
+       - [fix] 归档方式的软删除，对注解setTimeWhenDelete的字段增加设置删除时间
+
 2026年12月5日
 v1.8.6 - [docs] 修改setTimeWhenUpdate的注释说明：setTimeWhenUpdate并不会在软删除时设置删除时间
        - [fix] 归档方式的软删除，对注解setTimeWhenDelete的字段增加设置删除时间
